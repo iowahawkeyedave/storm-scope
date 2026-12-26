@@ -22,10 +22,10 @@ const ADVANCED_METRICS = ADVANCED_GROUPS.flatMap((group) => group.metrics)
 const METRIC_ORDER = [...CORE_METRICS, ...ADVANCED_METRICS]
 
 // The most specific glossary entry for a metric.
-function glossaryId(key: MetricKey): string | undefined {
+function glossaryTerm(key: MetricKey) {
   return GLOSSARY_TERMS.filter((term) => term.relatedMetrics?.includes(key)).sort(
     (a, b) => a.relatedMetrics!.length - b.relatedMetrics!.length,
-  )[0]?.id
+  )[0]
 }
 
 // The range a field accepts. CIN may be typed as a negative number.
@@ -81,15 +81,15 @@ export function MetricForm() {
 
   const renderInput = (key: MetricKey) => {
     const metric = METRIC_DEFINITIONS[key]
-    const term = glossaryId(key)
+    const term = glossaryTerm(key)
     return (
       <MetricInput
         key={key}
         label={metric.label}
         name={key}
         unit={metric.unit}
-        description={metric.description}
-        glossaryHref={term ? `/glossary#${term}` : undefined}
+        description={term?.definition ?? metric.description}
+        glossaryHref={term ? `/glossary#${term.id}` : undefined}
         {...range(key)}
         placeholder={`${metric.min} - ${metric.max}`}
         value={fields[key] ?? ''}

@@ -326,11 +326,27 @@ export const HAZARD_INGREDIENTS: Record<HazardKey, HazardIngredient[]> = {
 }
 
 // Rated individually so it is clear what is strong and what is holding a setup back.
-export const INGREDIENT_GROUPS: Array<{ name: string; metrics: MetricKey[] }> = [
-  { name: 'Instability (CAPE)', metrics: ['mlcape', 'mucape', 'cape'] },
-  { name: 'Wind shear', metrics: ['shear0to6', 'effectiveShear', 'shear0to1'] },
-  { name: 'Rotation (helicity)', metrics: ['srh0to1', 'srh0to3'] },
-  { name: 'Cloud base height', metrics: ['lclHeight'] },
+export const INGREDIENT_GROUPS: Array<{ name: string; info: string; metrics: MetricKey[] }> = [
+  {
+    name: 'Instability (CAPE)',
+    info: 'How much energy rising air has to work with. Warm, moist air near the ground under colder air aloft raises it. More instability means stronger updrafts, and without it thunderstorms cannot grow.',
+    metrics: ['mlcape', 'mucape', 'cape'],
+  },
+  {
+    name: 'Wind shear',
+    info: 'The change in wind speed and direction with height. It tilts storms so that rain falls away from the updraft, helping them last longer and organize into supercells or damaging lines.',
+    metrics: ['shear0to6', 'effectiveShear', 'shear0to1'],
+  },
+  {
+    name: 'Rotation (helicity)',
+    info: 'How much spin a storm can draw in from the air feeding it. Higher values favor a rotating updraft, which matters most for tornadoes.',
+    metrics: ['srh0to1', 'srh0to3'],
+  },
+  {
+    name: 'Cloud base height',
+    info: 'How high above the ground the storm clouds are likely to form. Low bases mean moist air and favor tornadoes. High bases mean drier air below the cloud.',
+    metrics: ['lclHeight'],
+  },
 ]
 
 // The highest level a hazard can reach for the largest CAPE entered.
