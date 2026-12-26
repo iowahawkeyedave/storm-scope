@@ -1,7 +1,6 @@
 ---
 import Layout from '../components/shared/Layout.astro'
-import { MetricForm } from '../components/analyzer/MetricForm'
-import { ErrorBoundary } from '../components/shared/ErrorBoundary'
+import { Analyzer } from '../components/analyzer/Analyzer'
 ---
 
 <Layout
@@ -16,8 +15,6 @@ import { ErrorBoundary } from '../components/shared/ErrorBoundary'
   </section>
 
   <div class="mt-6">
-    <ErrorBoundary client:load fallbackTitle="Analyzer temporarily unavailable.">
-      <MetricForm />
-    </ErrorBoundary>
+    <Analyzer client:load />
   </div>
 </Layout>

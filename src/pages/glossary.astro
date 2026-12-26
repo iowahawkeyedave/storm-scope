@@ -1,8 +1,7 @@
 ---
 import Layout from '../components/shared/Layout.astro'
-import { GlossarySearch } from '../components/glossary/GlossarySearch'
+import { Glossary } from '../components/glossary/Glossary'
 import { GLOSSARY_TERMS } from '../data/glossary'
-import { ErrorBoundary } from '../components/shared/ErrorBoundary'
 ---
 
 <Layout
@@ -17,8 +16,6 @@ import { ErrorBoundary } from '../components/shared/ErrorBoundary'
   </section>
 
   <div class="mt-6">
-    <ErrorBoundary client:load fallbackTitle="Glossary search is temporarily unavailable.">
-      <GlossarySearch terms={GLOSSARY_TERMS} />
-    </ErrorBoundary>
+    <Glossary client:load terms={GLOSSARY_TERMS} />
   </div>
 </Layout>
