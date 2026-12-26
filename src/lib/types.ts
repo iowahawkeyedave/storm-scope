@@ -70,10 +70,21 @@ export interface HazardWeight {
   weight: number
 }
 
+export interface HazardIngredient {
+  name: string
+  // Any one of these metrics can satisfy the ingredient. The ingredient is fully
+  // present once a value reaches `full`, and scales down to nothing at zero.
+  sources: Array<{ metric: MetricKey; full: number }>
+}
+
 export interface HazardResult {
   rating: number
   label: HazardLabel
   factors: string[]
+  inputsUsed: number
+  inputsTotal: number
+  missingIngredients: string[]
+  limiters: string[]
 }
 
 export interface AnalysisResult {

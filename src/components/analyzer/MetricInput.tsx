@@ -1,49 +1,42 @@
-import { useState, type ChangeEvent } from 'react'
-
 interface Props {
   label: string
   name: string
   unit: string
+  description: string
+  glossaryHref?: string
   min?: number
   max?: number
   placeholder?: string
-  onChange: (value: number | undefined) => void
+  value: string
+  onChange: (value: string) => void
 }
 
-export function MetricInput({ label, name, unit, min = 0, max = 9999, placeholder, onChange }: Props) {
-  const [error, setError] = useState<string | null>(null)
+function validate(raw: string, min: number, max: number): string | null {
+  if (raw.trim() === '') return null
+  const value = Number(raw)
+  if (!Number.isFinite(value)) return 'Please enter a valid number.'
+  if (value < min || value > max) return `Value must be between ${min} and ${max}.`
+  return null
+}
+
+export function MetricInput({ label, name, unit, description, glossaryHref, min = 0, max = 9999, placeholder, value, onChange }: Props) {
+  const error = validate(value, min, max)
   const errorId = `${name}-error`
-
-  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const raw = e.target.value
-    if (raw.trim() === '') {
-      setError(null)
-      onChange(undefined)
-      return
-    }
-
-    const value = Number(raw)
-    if (Number.isNaN(value) || !Number.isFinite(value)) {
-      setError('Please enter a valid number.')
-      onChange(undefined)
-      return
-    }
-
-    if (value < min || value > max) {
-      setError(`Value must be between ${min} and ${max}.`)
-      onChange(undefined)
-      return
-    }
-
-    setError(null)
-    onChange(value)
-  }
+  const helpId = `${name}-help`
 
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={name} className="text-sm font-medium text-slate-800">
-        {label} <span className="text-slate-500">({unit})</span>
+      <label htmlFor={name} className="text-sm font-medium text-slate-800 dark:text-slate-100">
+        {label} <span className="text-slate-500 dark:text-slate-400">({unit})</span>
       </label>
+      <p id={helpId} className="text-xs text-slate-600 dark:text-slate-400">
+        {description}{' '}
+        {glossaryHref && (
+          <a className="underline" href={glossaryHref} target="_blank" aria-label={`${label} in the glossary (new tab)`}>
+            Glossary
+          </a>
+        )}
+      </p>
       <input
         id={name}
         name={name}
@@ -52,13 +45,13 @@ export function MetricInput({ label, name, unit, min = 0, max = 9999, placeholde
         max={max}
         step="any"
         placeholder={placeholder}
-        onChange={handleChange}
-        aria-label={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
         aria-invalid={error ? 'true' : 'false'}
-        aria-describedby={error ? errorId : undefined}
-        className="rounded-md border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none ring-0 transition focus:border-slate-500"
+        aria-describedby={error ? `${helpId} ${errorId}` : helpId}
+        className="mt-auto rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-slate-900 dark:text-slate-100 outline-none ring-0 transition focus:border-slate-500"
       />
-      <p id={errorId} className="min-h-5 text-xs text-red-600" role={error ? 'alert' : undefined}>
+      <p id={errorId} className="min-h-5 text-xs text-red-600 dark:text-red-400" role={error ? 'alert' : undefined}>
         {error ?? ' '}
       </p>
     </div>

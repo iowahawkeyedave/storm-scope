@@ -1,4 +1,4 @@
-import type { HazardKey, HazardWeight, MetricDefinition, MetricKey } from '../lib/types'
+import type { HazardIngredient, HazardKey, HazardWeight, MetricDefinition, MetricKey } from '../lib/types'
 
 export const METRIC_DEFINITIONS: Record<MetricKey, MetricDefinition> = {
   cape: {
@@ -297,4 +297,30 @@ export const HAZARD_WEIGHTS: Record<HazardKey, HazardWeight[]> = {
     { metric: 'cape', weight: 0.12 },
     { metric: 'cin', weight: 0.06 },
   ],
+}
+
+// Ingredients a hazard cannot occur without. The `full` values are deliberately low
+// so that low-CAPE, high-shear setups are not suppressed. See METHODOLOGY.md.
+const instability = (full: number): HazardIngredient => ({
+  name: 'instability',
+  sources: [
+    { metric: 'mlcape', full },
+    { metric: 'mucape', full },
+    { metric: 'cape', full },
+  ],
+})
+
+export const HAZARD_INGREDIENTS: Record<HazardKey, HazardIngredient[]> = {
+  tornado: [
+    instability(250),
+    {
+      name: 'low-level shear',
+      sources: [
+        { metric: 'srh0to1', full: 100 },
+        { metric: 'shear0to1', full: 15 },
+      ],
+    },
+  ],
+  hail: [instability(500)],
+  wind: [instability(250)],
 }

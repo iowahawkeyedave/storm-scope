@@ -6,10 +6,10 @@ interface Props {
 }
 
 const severityStyles: Record<OverallSeverity, string> = {
-  none: 'border-green-200 bg-green-50 text-green-900',
-  slight: 'border-yellow-200 bg-yellow-50 text-yellow-900',
-  moderate: 'border-orange-200 bg-orange-50 text-orange-900',
-  high: 'border-red-200 bg-red-50 text-red-900',
+  none: 'border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-950 text-green-900 dark:text-green-100',
+  slight: 'border-yellow-200 dark:border-yellow-800 bg-yellow-50 dark:bg-yellow-950 text-yellow-900 dark:text-yellow-100',
+  moderate: 'border-orange-200 dark:border-orange-800 bg-orange-50 dark:bg-orange-950 text-orange-900 dark:text-orange-100',
+  high: 'border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950 text-red-900 dark:text-red-100',
 }
 
 const severityLabels: Record<OverallSeverity, string> = {
