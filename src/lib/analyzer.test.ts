@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
+import { EXAMPLE_SETUPS } from '../data/examples'
+import { METRIC_DEFINITIONS } from '../data/metrics'
 import { analyzeSetup } from './analyzer'
+import type { MetricKey } from './types'
 
 describe('analyzeSetup', () => {
   it('returns a safe empty result when no valid metrics are provided', () => {
@@ -157,5 +160,64 @@ describe('analyzeSetup', () => {
     expect(result.wind.rating).toBeGreaterThanOrEqual(80)
     expect(result.wind.label).toBe('High')
     expect(result.summary).toContain('Primary concern: wind')
+  })
+
+  it('does not rate hail or tornado potential without instability', () => {
+    const result = analyzeSetup({
+      mlcape: 0,
+      mucape: 0,
+      srh0to1: 300,
+      shear0to6: 60,
+      lapseRate700to500: 8.5,
+      freezingLevel: 1900,
+    })
+
+    expect(result.hail.rating).toBe(0)
+    expect(result.tornado.rating).toBe(0)
+    expect(result.hail.limiters).toContain('No instability')
+  })
+
+  it('keeps a low-CAPE, high-shear tornado signal', () => {
+    const result = analyzeSetup({ mlcape: 300, srh0to1: 300, shear0to1: 35, lclHeight: 700 })
+
+    expect(result.tornado.rating).toBeGreaterThanOrEqual(70)
+    expect(result.tornado.limiters).toEqual([])
+  })
+
+  it('flags missing ingredients and input coverage', () => {
+    const result = analyzeSetup({ dcape: 1800 })
+
+    expect(result.wind.inputsUsed).toBe(1)
+    expect(result.wind.inputsTotal).toBe(6)
+    expect(result.wind.missingIngredients).toEqual(['instability'])
+    expect(result.summary).toContain('Unconfirmed')
+    expect(result.tornado.inputsUsed).toBe(0)
+  })
+
+  it('does not jump at threshold boundaries', () => {
+    const below = analyzeSetup({ cape: 500 })
+    const above = analyzeSetup({ cape: 501 })
+
+    expect(Math.abs(above.wind.rating - below.wind.rating)).toBeLessThanOrEqual(1)
+  })
+})
+
+describe('example setups', () => {
+  it('show what their names promise', () => {
+    const [tornado, hail, wind, quiet] = EXAMPLE_SETUPS.map((example) => analyzeSetup(example.metrics))
+
+    expect(tornado.tornado.rating).toBeGreaterThanOrEqual(76)
+    expect(hail.summary).toContain('Primary concern: hail')
+    expect(wind.summary).toContain('Primary concern: wind')
+    expect(quiet.overall).toBe('none')
+  })
+
+  it('stay within the accepted input ranges', () => {
+    for (const { metrics } of EXAMPLE_SETUPS) {
+      for (const [key, value] of Object.entries(metrics)) {
+        const { max } = METRIC_DEFINITIONS[key as MetricKey]
+        expect(Math.abs(value)).toBeLessThanOrEqual(max)
+      }
+    }
   })
 })
