@@ -21,6 +21,8 @@ Storm Scope analyzes atmospheric conditions to estimate tornado, hail, and damag
 
 ## Getting Started
 
+Requires Node 22.23.4 or newer (`.node-version` selects Node 24).
+
 ```bash
 # Install dependencies
 npm install
