@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { EXAMPLE_SETUPS } from '../data/examples'
+import { levelFor } from '../data/levels'
 import { METRIC_DEFINITIONS } from '../data/metrics'
 import { analyzeSetup } from './analyzer'
 import type { MetricKey } from './types'
@@ -9,7 +10,7 @@ describe('analyzeSetup', () => {
   it('returns a safe empty result when no valid metrics are provided', () => {
     const result = analyzeSetup({})
 
-    expect(result.overall).toBe('none')
+    expect(result.overall).toBeNull()
     expect(result.tornado.rating).toBe(0)
     expect(result.hail.rating).toBe(0)
     expect(result.wind.rating).toBe(0)
@@ -39,9 +40,9 @@ describe('analyzeSetup', () => {
       scp: 14,
     })
 
-    expect(result.overall).toBe('high')
+    expect(result.overall?.level).toBe(5)
     expect(result.tornado.rating).toBeGreaterThanOrEqual(85)
-    expect(result.tornado.label).toBe('High')
+    expect(result.tornado.level?.level).toBe(5)
   })
 
   it('keeps overall low for weak severe setups', () => {
@@ -67,7 +68,7 @@ describe('analyzeSetup', () => {
       scp: 0.4,
     })
 
-    expect(result.overall).toBe('none')
+    expect(result.overall?.level).toBe(1)
     expect(result.tornado.rating).toBeLessThanOrEqual(25)
     expect(result.hail.rating).toBeLessThanOrEqual(25)
     expect(result.wind.rating).toBeLessThanOrEqual(25)
@@ -97,7 +98,7 @@ describe('analyzeSetup', () => {
     })
 
     expect(result.wind.rating).toBeGreaterThan(0)
-    expect(result.summary).toContain('Overall')
+    expect(result.summary).toContain('Primary concern')
   })
 
   it('ignores invalid values without throwing', () => {
@@ -128,8 +129,9 @@ describe('analyzeSetup', () => {
     })
 
     expect(result.tornado.rating).toBeGreaterThanOrEqual(70)
-    expect(result.tornado.label === 'Elevated' || result.tornado.label === 'High').toBe(true)
-    expect(result.summary).toContain('Primary concern: tornado')
+    expect(result.tornado.level).toBeNull()
+    expect(result.overall).toBeNull()
+    expect(result.summary).toContain('Enter CAPE')
   })
 
   it('can produce a high hail signal from hail-specific metrics', () => {
@@ -143,7 +145,7 @@ describe('analyzeSetup', () => {
     })
 
     expect(result.hail.rating).toBeGreaterThanOrEqual(80)
-    expect(result.hail.label).toBe('High')
+    expect(result.hail.level?.level).toBe(5)
     expect(result.summary).toContain('Primary concern: hail')
   })
 
@@ -158,7 +160,7 @@ describe('analyzeSetup', () => {
     })
 
     expect(result.wind.rating).toBeGreaterThanOrEqual(80)
-    expect(result.wind.label).toBe('High')
+    expect(result.wind.level?.level).toBe(5)
     expect(result.summary).toContain('Primary concern: wind')
   })
 
@@ -180,8 +182,8 @@ describe('analyzeSetup', () => {
   it('keeps a low-CAPE, high-shear tornado signal', () => {
     const result = analyzeSetup({ mlcape: 300, srh0to1: 300, shear0to1: 35, lclHeight: 700 })
 
-    expect(result.tornado.rating).toBeGreaterThanOrEqual(70)
-    expect(result.tornado.limiters).toEqual([])
+    expect(result.tornado.level?.level).toBe(3)
+    expect(result.tornado.limiters).toContain('Capped at level 3: CAPE under 500')
   })
 
   it('flags missing ingredients and input coverage', () => {
@@ -190,7 +192,8 @@ describe('analyzeSetup', () => {
     expect(result.wind.inputsUsed).toBe(1)
     expect(result.wind.inputsTotal).toBe(6)
     expect(result.wind.missingIngredients).toEqual(['instability'])
-    expect(result.summary).toContain('Unconfirmed')
+    expect(result.overall).toBeNull()
+    expect(result.summary).toContain('Enter CAPE')
     expect(result.tornado.inputsUsed).toBe(0)
   })
 
@@ -209,7 +212,7 @@ describe('example setups', () => {
     expect(tornado.tornado.rating).toBeGreaterThanOrEqual(76)
     expect(hail.summary).toContain('Primary concern: hail')
     expect(wind.summary).toContain('Primary concern: wind')
-    expect(quiet.overall).toBe('none')
+    expect(quiet.overall?.level).toBe(1)
   })
 
   it('stay within the accepted input ranges', () => {
@@ -219,5 +222,40 @@ describe('example setups', () => {
         expect(Math.abs(value)).toBeLessThanOrEqual(max)
       }
     }
+  })
+})
+
+describe('five-level scale', () => {
+  it('changes level at the documented scores', () => {
+    const scores = [0, 25, 26, 45, 46, 60, 61, 79, 80, 100]
+
+    expect(scores.map((score) => levelFor(score).level)).toEqual([1, 1, 2, 2, 3, 3, 4, 4, 5, 5])
+  })
+})
+
+describe('CAPE limit and ingredient levels', () => {
+  const shear = { shear0to1: 45, shear0to6: 70, srh0to1: 450, srh0to3: 550 }
+
+  it('limits the level by the largest CAPE entered', () => {
+    const levels = [300, 499, 500, 1000, 1001].map(
+      (mlcape) => analyzeSetup({ mlcape, ...shear }).overall?.level,
+    )
+
+    expect(levels).toEqual([3, 3, 4, 4, 5])
+  })
+
+  it('rates each ingredient on its own', () => {
+    const { ingredients } = analyzeSetup({ mlcape: 300, ...shear })
+
+    expect(ingredients.map((item) => item.level?.level ?? null)).toEqual([1, 5, 5, null])
+  })
+
+  it('matches ingredient levels to the band names', () => {
+    const levels = (input: Parameters<typeof analyzeSetup>[0]) =>
+      analyzeSetup(input).ingredients.map((item) => item.level?.level)
+
+    // Strong values are level 4, and only extreme values are level 5.
+    expect(levels({ mlcape: 2200, shear0to6: 42, srh0to1: 250, lclHeight: 1000 })).toEqual([4, 4, 4, 4])
+    expect(levels({ mlcape: 4000, shear0to6: 65, srh0to1: 400, lclHeight: 500 })).toEqual([5, 5, 5, 5])
   })
 })

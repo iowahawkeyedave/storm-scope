@@ -9,6 +9,26 @@ verified against observed events.
    (full at 250 J/kg for tornado and wind, 500 J/kg for hail), and for tornadoes also low-level
    shear (full at 100 m²/s² 0-1 km SRH or 15 kt 0-1 km shear).
 
+## The five levels
+
+| Level | Name | Score |
+|---|---|---|
+| 1 | Minimal | 0-25 |
+| 2 | Low | 26-45 |
+| 3 | Elevated | 46-60 |
+| 4 | Strong | 61-79 |
+| 5 | Extreme | 80-100 |
+
+The overall level comes from the highest of the three hazard scores.
+
+The largest CAPE entered (CAPE, MLCAPE or MUCAPE) limits every level: at most 3 under 500 J/kg and
+at most 4 up to 1000 J/kg. Without a CAPE value no level is given. Instability, wind shear, rotation
+and cloud base height are also rated individually, each from its strongest entered metric.
+Their levels follow the named bands: weak is 1, moderate 3, strong 4 and extreme 5, with 2 near edges.
+These limits are judgment calls with no published basis. The cut-offs are judgment calls
+that have not been compared with past outlooks or storm reports. This is not the Storm Prediction
+Center's scale: it rates the environment only and says nothing about whether storms will form.
+
 ## Values filled in from a location
 
 `src/lib/sounding.ts` calculates the metrics from Open-Meteo's GFS/HRRR forecast profile (25 hPa levels).

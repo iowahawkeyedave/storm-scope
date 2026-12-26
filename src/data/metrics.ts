@@ -324,3 +324,17 @@ export const HAZARD_INGREDIENTS: Record<HazardKey, HazardIngredient[]> = {
   hail: [instability(500)],
   wind: [instability(250)],
 }
+
+// Rated individually so it is clear what is strong and what is holding a setup back.
+export const INGREDIENT_GROUPS: Array<{ name: string; metrics: MetricKey[] }> = [
+  { name: 'Instability (CAPE)', metrics: ['mlcape', 'mucape', 'cape'] },
+  { name: 'Wind shear', metrics: ['shear0to6', 'effectiveShear', 'shear0to1'] },
+  { name: 'Rotation (helicity)', metrics: ['srh0to1', 'srh0to3'] },
+  { name: 'Cloud base height', metrics: ['lclHeight'] },
+]
+
+// The highest level a hazard can reach for the largest CAPE entered.
+export const CAPE_LIMITS: Array<{ applies: (cape: number) => boolean; level: number; reason: string }> = [
+  { applies: (cape) => cape < 500, level: 3, reason: 'CAPE under 500' },
+  { applies: (cape) => cape <= 1000, level: 4, reason: 'CAPE of 1000 or less' },
+]

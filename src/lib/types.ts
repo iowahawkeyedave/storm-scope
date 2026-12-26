@@ -1,8 +1,6 @@
-export type OverallSeverity = 'none' | 'slight' | 'moderate' | 'high'
+import type { Level } from '../data/levels'
 
 export type HazardKey = 'tornado' | 'hail' | 'wind'
-
-export type HazardLabel = 'Low' | 'Moderate' | 'Elevated' | 'High'
 
 export type MetricKey =
   | 'cape'
@@ -79,7 +77,7 @@ export interface HazardIngredient {
 
 export interface HazardResult {
   rating: number
-  label: HazardLabel
+  level: Level | null // null until CAPE is entered
   factors: string[]
   inputsUsed: number
   inputsTotal: number
@@ -87,8 +85,15 @@ export interface HazardResult {
   limiters: string[]
 }
 
+export interface IngredientRating {
+  name: string
+  level: Level | null
+  detail: string
+}
+
 export interface AnalysisResult {
-  overall: OverallSeverity
+  overall: Level | null
+  ingredients: IngredientRating[]
   tornado: HazardResult
   hail: HazardResult
   wind: HazardResult

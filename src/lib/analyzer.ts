@@ -1,9 +1,16 @@
-import { HAZARD_INGREDIENTS, HAZARD_WEIGHTS, METRIC_DEFINITIONS } from '../data/metrics'
-import type { AnalysisResult, HazardKey, HazardLabel, HazardResult, MetricDefinition, MetricInput, MetricKey, OverallSeverity } from './types'
+import {
+  CAPE_LIMITS,
+  HAZARD_INGREDIENTS,
+  HAZARD_WEIGHTS,
+  INGREDIENT_GROUPS,
+  METRIC_DEFINITIONS,
+} from '../data/metrics'
+import { LEVELS, levelFor } from '../data/levels'
+import type { AnalysisResult, HazardKey, HazardResult, IngredientRating, MetricDefinition, MetricInput, MetricKey } from './types'
 
 const EMPTY_HAZARD: HazardResult = {
   rating: 0,
-  label: 'Low',
+  level: null,
   factors: [],
   inputsUsed: 0,
   inputsTotal: 0,
@@ -90,18 +97,34 @@ function checkIngredients(hazard: HazardKey, input: Partial<MetricInput>) {
   return { gate, missingIngredients, limiters }
 }
 
-function toHazardLabel(score: number): HazardLabel {
-  if (score >= 76) return 'High'
-  if (score >= 51) return 'Elevated'
-  if (score >= 26) return 'Moderate'
-  return 'Low'
+function largestCape(input: Partial<MetricInput>): number | null {
+  const values = [input.cape, input.mlcape, input.mucape].map(toValidNumber).filter((value) => value !== null)
+  return values.length ? Math.max(...values) : null
 }
 
-function toOverallSeverity(score: number): OverallSeverity {
-  if (score >= 71) return 'high'
-  if (score >= 46) return 'moderate'
-  if (score >= 21) return 'slight'
-  return 'none'
+// Ingredient levels follow the named bands (weak, moderate, strong, extreme) rather than
+// hazard scores, so a "strong" value is never reported as extreme.
+function ingredientLevel(metric: MetricKey, value: number): number {
+  const definition = METRIC_DEFINITIONS[metric]
+  const rising = definition.bands[0].score < definition.bands[definition.bands.length - 1].score
+  const levels = rising ? [1, 3, 4, 5] : [5, 4, 3, 1]
+  const bands = definition.bands.map((band, i) => ({ ...band, score: levels[i] }))
+  return Math.round(interpolateScore({ ...definition, bands }, normalizeMetricValue(metric, value)))
+}
+
+function rateIngredients(input: Partial<MetricInput>): IngredientRating[] {
+  return INGREDIENT_GROUPS.map(({ name, metrics }) => {
+    const rated = metrics.flatMap((metric) => {
+      const value = toValidNumber(input[metric])
+      return value === null
+        ? []
+        : [{ level: ingredientLevel(metric, value), interpretation: getMetricScore(metric, value).interpretation }]
+    })
+    if (rated.length === 0) return { name, level: null, detail: 'Not entered' }
+
+    const best = rated.reduce((a, b) => (b.level > a.level ? b : a))
+    return { name, level: LEVELS[best.level - 1], detail: best.interpretation }
+  })
 }
 
 function buildHazardResult(hazard: HazardKey, input: Partial<MetricInput>): HazardResult {
@@ -131,14 +154,22 @@ function buildHazardResult(hazard: HazardKey, input: Partial<MetricInput>): Haza
   }
 
   const { gate, missingIngredients, limiters } = checkIngredients(hazard, input)
-  const rating = Math.max(0, Math.min(100, Math.round((weightedScoreTotal / weightTotal) * gate)))
+  let rating = Math.max(0, Math.min(100, Math.round((weightedScoreTotal / weightTotal) * gate)))
+
+  // One strong ingredient must not make up for weak instability.
+  const cape = largestCape(input)
+  const limit = cape === null ? undefined : CAPE_LIMITS.find((item) => item.applies(cape))
+  if (limit && levelFor(rating).level > limit.level) {
+    rating = LEVELS[limit.level].minScore - 1
+    limiters.push(`Capped at level ${limit.level}: ${limit.reason}`)
+  }
   const factors = scoredMetrics
     .sort((a, b) => b.contribution - a.contribution)
     .map(({ metric, interpretation }) => `${METRIC_DEFINITIONS[metric].label}: ${interpretation}`)
 
   return {
     rating,
-    label: toHazardLabel(rating),
+    level: cape === null ? null : levelFor(rating),
     factors,
     inputsUsed: scoredMetrics.length,
     inputsTotal: weights.length,
@@ -152,7 +183,8 @@ export function analyzeSetup(input: Partial<MetricInput>): AnalysisResult {
     const values = Object.values(input).filter((value) => toValidNumber(value) !== null)
     if (values.length === 0) {
       return {
-        overall: 'none',
+        overall: null,
+        ingredients: [],
         tornado: emptyHazard('tornado'),
         hail: emptyHazard('hail'),
         wind: emptyHazard('wind'),
@@ -165,15 +197,17 @@ export function analyzeSetup(input: Partial<MetricInput>): AnalysisResult {
     const wind = buildHazardResult('wind', input)
 
     const overallScore = Math.max(tornado.rating, hail.rating, wind.rating)
-    const overall = toOverallSeverity(overallScore)
+    const overall = largestCape(input) === null ? null : levelFor(overallScore)
     const [dominantName, dominant] = ([
       ['tornado', tornado],
       ['hail', hail],
       ['wind', wind],
     ] as const).slice().sort((a, b) => b[1].rating - a[1].rating)[0]
 
-    let summary = `Overall ${overall} severe potential. Primary concern: ${dominantName}.`
-    if (overallScore === 0) {
+    let summary = `Primary concern: ${dominantName}.`
+    if (overall === null) {
+      summary = 'Enter CAPE, MLCAPE or MUCAPE to get an overall level.'
+    } else if (overallScore === 0) {
       summary = 'No severe potential indicated by the values entered.'
     } else if (dominant.missingIngredients.length > 0) {
       summary += ` Unconfirmed: no value entered for ${dominant.missingIngredients.join(' or ')}.`
@@ -183,6 +217,7 @@ export function analyzeSetup(input: Partial<MetricInput>): AnalysisResult {
 
     return {
       overall,
+      ingredients: rateIngredients(input),
       tornado,
       hail,
       wind,
@@ -191,7 +226,8 @@ export function analyzeSetup(input: Partial<MetricInput>): AnalysisResult {
   } catch (error) {
     console.error('Analyzer failed, returning safe fallback result.', error)
     return {
-      overall: 'none',
+      overall: null,
+      ingredients: [],
       tornado: emptyHazard('tornado'),
       hail: emptyHazard('hail'),
       wind: emptyHazard('wind'),

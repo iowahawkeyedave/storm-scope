@@ -1,30 +1,33 @@
-import type { OverallSeverity } from '../../lib/types'
+import { LEVELS, type Level } from '../../data/levels'
+import { LevelMeter, levelStyle } from './LevelMeter'
 
 interface Props {
-  severity: OverallSeverity
+  level: Level | null
   summary: string
 }
 
-const severityStyles: Record<OverallSeverity, string> = {
-  none: 'border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-950 text-green-900 dark:text-green-100',
-  slight: 'border-yellow-200 dark:border-yellow-800 bg-yellow-50 dark:bg-yellow-950 text-yellow-900 dark:text-yellow-100',
-  moderate: 'border-orange-200 dark:border-orange-800 bg-orange-50 dark:bg-orange-950 text-orange-900 dark:text-orange-100',
-  high: 'border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950 text-red-900 dark:text-red-100',
-}
+export function VerdictCard({ level, summary }: Props) {
+  if (!level) {
+    return (
+      <section
+        className="space-y-2 rounded-lg border border-slate-200 bg-white p-4 text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+        aria-live="polite"
+      >
+        <h2 className="text-xl font-bold">No overall level yet</h2>
+        <p className="text-sm">{summary}</p>
+      </section>
+    )
+  }
 
-const severityLabels: Record<OverallSeverity, string> = {
-  none: 'None',
-  slight: 'Slight',
-  moderate: 'Moderate',
-  high: 'High',
-}
-
-export function VerdictCard({ severity, summary }: Props) {
   return (
-    <section className={`rounded-lg border p-4 ${severityStyles[severity]}`} aria-live="polite">
-      <p className="text-xs font-semibold uppercase tracking-wider">Overall Severity</p>
-      <h2 className="mt-1 text-2xl font-bold">{severityLabels[severity]}</h2>
-      <p className="mt-2 text-sm">{summary}</p>
+    <section className={`space-y-2 rounded-lg border p-4 ${levelStyle(level)}`} aria-live="polite">
+      <p className="text-xs font-semibold uppercase tracking-wider">Storm Scope estimate</p>
+      <h2 className="text-2xl font-bold">
+        Level {level.level} of {LEVELS.length}: {level.name}
+      </h2>
+      <LevelMeter level={level} />
+      <p className="text-sm font-medium">{level.meaning}</p>
+      <p className="text-sm">{summary}</p>
     </section>
   )
 }
