@@ -1,5 +1,7 @@
 import type { AnalysisResult as AnalysisResultData, HazardResult, IngredientRating } from '../../lib/types'
 import { LEVELS } from '../../data/levels'
+import { INGREDIENT_GROUPS } from '../../data/metrics'
+import { InfoTip } from '../shared/InfoTip'
 import { LevelMeter, levelStyle } from './LevelMeter'
 import { VerdictCard } from './VerdictCard'
 
@@ -17,9 +19,13 @@ function IngredientList({ ingredients }: { ingredients: IngredientRating[] }) {
       <ul className="mt-2 grid gap-3 md:grid-cols-2">
         {ingredients.map(({ name, level, detail }) => (
           <li key={name} className="space-y-1">
-            <p className="text-sm font-semibold">
-              {name}: {level ? `Level ${level.level}, ${level.name}` : 'No data'}
-            </p>
+            <div className="relative text-sm font-semibold">
+              {name}{' '}
+              <InfoTip id={`ingredient-${name.split(' ')[0].toLowerCase()}-info`} label={name}>
+                {INGREDIENT_GROUPS.find((group) => group.name === name)?.info}
+              </InfoTip>
+              : {level ? `Level ${level.level}, ${level.name}` : 'No data'}
+            </div>
             {level && (
               <div className="text-violet-600 dark:text-violet-400">
                 <LevelMeter level={level} />

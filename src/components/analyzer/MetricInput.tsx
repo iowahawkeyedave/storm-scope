@@ -1,3 +1,5 @@
+import { InfoTip } from '../shared/InfoTip'
+
 interface Props {
   label: string
   name: string
@@ -26,17 +28,22 @@ export function MetricInput({ label, name, unit, description, glossaryHref, min 
 
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={name} className="text-sm font-medium text-slate-800 dark:text-slate-100">
-        {label} <span className="text-slate-500 dark:text-slate-400">({unit})</span>
-      </label>
-      <p id={helpId} className="text-xs text-slate-600 dark:text-slate-400">
-        {description}{' '}
-        {glossaryHref && (
-          <a className="underline" href={glossaryHref} target="_blank" aria-label={`${label} in the glossary (new tab)`}>
-            Glossary
-          </a>
-        )}
-      </p>
+      <div className="relative flex items-center gap-1">
+        <label htmlFor={name} className="text-sm font-medium text-slate-800 dark:text-slate-100">
+          {label} <span className="text-slate-500 dark:text-slate-400">({unit})</span>
+        </label>
+        <InfoTip id={helpId} label={label}>
+          {description}
+          {glossaryHref && (
+            <>
+              {' '}
+              <a className="underline" href={glossaryHref} target="_blank" aria-label={`${label} in the glossary (new tab)`}>
+                Glossary
+              </a>
+            </>
+          )}
+        </InfoTip>
+      </div>
       <input
         id={name}
         name={name}
