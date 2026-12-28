@@ -7,9 +7,6 @@ interface Props {
   onLoad: (metrics: Partial<MetricInput>) => void
 }
 
-const buttonStyles =
-  'rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-sm font-semibold text-slate-900 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50'
-
 const placeName = (place: Place) => [place.name, place.admin1, place.country].filter(Boolean).join(', ')
 
 export function LocationLoader({ onLoad }: Props) {
@@ -80,9 +77,9 @@ export function LocationLoader({ onLoad }: Props) {
   }
 
   return (
-    <section className="space-y-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5" aria-label="Load values from a location">
-      <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Fill in from a location</h2>
-      <p className="text-sm text-slate-600 dark:text-slate-400">
+    <section className="space-y-2" aria-label="Load values from a location">
+      <h2 className="text-base font-extrabold">Fill in from a location</h2>
+      <p className="text-sm text-mute">
         Loads a forecast and fills in the form below. Your search or coordinates are sent to Open-Meteo.
       </p>
 
@@ -95,12 +92,12 @@ export function LocationLoader({ onLoad }: Props) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="City or postal code"
-          className="min-w-0 flex-1 rounded-md border border-slate-300 dark:border-slate-600 px-3 py-2 text-slate-900 dark:text-slate-100"
+          className="field w-full text-sm"
         />
-        <button type="submit" disabled={busy} className={buttonStyles}>
+        <button type="submit" disabled={busy} className="btn">
           Search
         </button>
-        <button type="button" disabled={busy} onClick={useMyLocation} className={buttonStyles}>
+        <button type="button" disabled={busy} onClick={useMyLocation} className="btn">
           Use my location
         </button>
       </form>
@@ -111,7 +108,7 @@ export function LocationLoader({ onLoad }: Props) {
             <li key={place.id}>
               <button
                 type="button"
-                className={`${buttonStyles} w-full text-left`}
+                className="btn w-full text-left"
                 onClick={() => loadForecast(placeName(place), place.latitude, place.longitude)}
               >
                 {placeName(place)}
@@ -121,12 +118,12 @@ export function LocationLoader({ onLoad }: Props) {
         </ul>
       )}
 
-      <p role="status" className="text-sm text-slate-700 dark:text-slate-300">
+      <p role="status" className="text-sm font-semibold empty:hidden">
         {status}
       </p>
 
       {loaded && (
-        <div className="space-y-2 text-sm text-slate-700 dark:text-slate-300">
+        <div className="space-y-2 text-sm text-ink">
           <label htmlFor="forecast-hour" className="block font-medium">
             Forecast time for {loaded.label} ({loaded.forecast.timezone})
           </label>
@@ -134,7 +131,7 @@ export function LocationLoader({ onLoad }: Props) {
             id="forecast-hour"
             value={hour}
             onChange={(e) => applyHour(loaded.forecast, Number(e.target.value), loaded.southern)}
-            className="w-full rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-slate-900 dark:text-slate-100"
+            className="field w-full"
           >
             {loaded.forecast.hours.map((item, index) => (
               <option key={item.time} value={index}>
@@ -146,7 +143,7 @@ export function LocationLoader({ onLoad }: Props) {
         </div>
       )}
 
-      <p className="text-xs text-slate-500 dark:text-slate-400">
+      <p className="text-xs text-mute">
         <a className="underline" href="https://open-meteo.com/">
           Weather data by Open-Meteo.com
         </a>{' '}

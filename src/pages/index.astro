@@ -7,14 +7,8 @@ import { Analyzer } from '../components/analyzer/Analyzer'
   title="Storm Scope | Analyzer"
   description="Use Storm Scope to input atmospheric metrics and estimate tornado, hail, and wind potential from severe weather setups."
 >
-  <section class="space-y-2">
-    <h1 class="text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100 md:text-4xl">Severe Weather Setup Analyzer</h1>
-    <p class="max-w-2xl text-sm text-slate-700 dark:text-slate-300 md:text-base">
-      Provide atmospheric metrics to estimate tornado, hail, and wind potential from this setup.
-    </p>
-  </section>
-
-  <div class="mt-6">
+  <!-- The analyzer places its own controls in the rail and its results beside them. -->
+  <main class="contents">
     <Analyzer client:load />
-  </div>
+  </main>
 </Layout>

@@ -1,5 +1,4 @@
 import { LEVELS, type Level } from '../../data/levels'
-import { LevelMeter, levelStyle } from './LevelMeter'
 
 interface Props {
   level: Level | null
@@ -7,27 +6,19 @@ interface Props {
 }
 
 export function VerdictCard({ level, summary }: Props) {
-  if (!level) {
-    return (
-      <section
-        className="space-y-2 rounded-lg border border-slate-200 bg-white p-4 text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
-        aria-live="polite"
-      >
-        <h2 className="text-xl font-bold">No overall level yet</h2>
-        <p className="text-sm">{summary}</p>
-      </section>
-    )
-  }
-
   return (
-    <section className={`space-y-2 rounded-lg border p-4 ${levelStyle(level)}`} aria-live="polite">
-      <p className="text-xs font-semibold uppercase tracking-wider">Storm Scope estimate</p>
-      <h2 className="text-2xl font-bold">
-        Level {level.level} of {LEVELS.length}: {level.name}
+    <section className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-b-2 border-ink pb-3" aria-live="polite">
+      <h2 className="condensed text-[2rem] leading-none @sm:text-4xl font-extrabold text-balance @2xl:text-5xl">
+        {level ? `Level ${level.level} of ${LEVELS.length}: ${level.name}` : 'No overall level yet'}
       </h2>
-      <LevelMeter level={level} />
-      <p className="text-sm font-medium">{level.meaning}</p>
-      <p className="text-sm">{summary}</p>
+      <div className="max-w-[44ch] text-sm">
+        {level && (
+          <p>
+            <strong>Storm Scope estimate.</strong> {level.meaning}
+          </p>
+        )}
+        <p className="font-semibold">{summary}</p>
+      </div>
     </section>
   )
 }

@@ -46,7 +46,7 @@ export function InfoTip({ id, label, children }: Props) {
       <span hidden={!open} className="absolute inset-x-0 top-full z-10 pt-1">
         <span
           id={id}
-          className="block max-w-sm rounded-md border border-slate-300 bg-white p-3 text-left text-xs font-normal text-slate-700 shadow-lg dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+          className="block max-w-sm rounded-md border border-ink bg-field p-3 text-left text-xs font-normal text-ink shadow-lg"
         >
           {children}
         </span>
