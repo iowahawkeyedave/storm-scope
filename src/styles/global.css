@@ -1,4 +1,18 @@
+@import "@fontsource-variable/archivo/wdth.css";
 @import "tailwindcss";
+
+/* A weather analysis chart: white sheet, green control rail, blue and red pencil. */
+@theme {
+  --font-sans: "Archivo Variable", system-ui, sans-serif;
+  --color-paper: #ffffff;
+  --color-rail: #e9efe6;
+  --color-field: #ffffff;
+  --color-ink: #161c24;
+  --color-mute: #4d5747;
+  --color-line: #b9c4b6;
+  --color-blue: #1d4fa3;
+  --color-red: #b3362b;
+}
 
 @layer base {
   /* Native controls and scrollbars follow the device theme too. */
@@ -6,10 +20,66 @@
     color-scheme: light dark;
   }
 
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-paper: #12171d;
+      --color-rail: #1b2321;
+      --color-field: #0d1115;
+      --color-ink: #e8ede8;
+      --color-mute: #a9b4a6;
+      --color-line: #3a463e;
+      --color-blue: #6d9eea;
+      --color-red: #ee7b6f;
+    }
+  }
+
+  body {
+    font-variant-numeric: tabular-nums;
+  }
+
+  ::selection {
+    background: var(--color-blue);
+    color: var(--color-paper);
+  }
+
+  a,
   input:focus-visible,
   button:focus-visible,
   select:focus-visible,
-  textarea:focus-visible {
-    @apply outline-none ring-2 ring-sky-500 ring-offset-2 ring-offset-slate-50 dark:ring-offset-slate-950;
+  summary:focus-visible {
+    @apply underline-offset-2 outline-blue focus-visible:outline-2 focus-visible:outline-offset-2;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply cursor-pointer rounded border border-ink bg-field px-3 py-1.5 text-sm font-semibold text-ink hover:bg-ink hover:text-paper disabled:cursor-default disabled:opacity-50;
+  }
+
+  .btn-primary,
+  .btn[aria-pressed="true"] {
+    @apply bg-ink text-paper hover:opacity-85;
+  }
+
+  .field {
+    @apply min-w-0 rounded-sm border border-line bg-field px-2.5 py-1.5 text-ink placeholder:text-mute;
+  }
+
+  .condensed {
+    font-stretch: 75%;
+  }
+
+  /* Wide screens: the control rail runs the full height of the page. */
+  @media (width >= 64rem) {
+    .with-rail {
+      grid-template-columns: 22rem minmax(0, 1fr);
+      grid-template-rows: auto auto auto 1fr auto;
+      background: linear-gradient(
+        to right,
+        var(--color-rail) 22rem,
+        var(--color-ink) 22rem calc(22rem + 2px),
+        var(--color-paper) 0
+      );
+    }
   }
 }

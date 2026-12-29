@@ -27,11 +27,11 @@ export function MetricInput({ label, name, unit, description, glossaryHref, min 
   const helpId = `${name}-help`
 
   return (
-    <div className="flex flex-col gap-1">
-      <div className="relative flex items-center gap-1">
-        <label htmlFor={name} className="text-sm font-medium text-slate-800 dark:text-slate-100">
-          {label} <span className="text-slate-500 dark:text-slate-400">({unit})</span>
-        </label>
+    <div className="relative grid grid-cols-[minmax(0,1fr)_7rem] items-center gap-x-2">
+      <div className="text-sm">
+        <label htmlFor={name}>
+          {label} <span className="text-mute">({unit})</span>
+        </label>{' '}
         <InfoTip id={helpId} label={label}>
           {description}
           {glossaryHref && (
@@ -56,10 +56,10 @@ export function MetricInput({ label, name, unit, description, glossaryHref, min 
         onChange={(e) => onChange(e.target.value)}
         aria-invalid={error ? 'true' : 'false'}
         aria-describedby={error ? `${helpId} ${errorId}` : helpId}
-        className="mt-auto rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-slate-900 dark:text-slate-100 outline-none ring-0 transition focus:border-slate-500"
+        className="field w-full text-right text-sm font-semibold placeholder:font-normal aria-invalid:border-red"
       />
-      <p id={errorId} className="min-h-5 text-xs text-red-600 dark:text-red-400" role={error ? 'alert' : undefined}>
-        {error ?? ' '}
+      <p id={errorId} className="col-span-2 min-h-1.5 text-xs text-red" role={error ? 'alert' : undefined}>
+        {error}
       </p>
     </div>
   )

@@ -50,10 +50,11 @@ export function MetricForm() {
   const [fields, setFields] = useState<Partial<Record<MetricKey, string>>>({})
   const [result, setResult] = useState<AnalysisResultData | null>(null)
   const [source, setSource] = useState('')
+  const [example, setExample] = useState('')
   const resultsRef = useRef<HTMLDivElement>(null)
 
   // Replace every field with a set of values and analyze them straight away.
-  const loadMetrics = (metrics: Partial<MetricInputData>, from: string) => {
+  const loadMetrics = (metrics: Partial<MetricInputData>, from: string, exampleName = '') => {
     const next: Partial<Record<MetricKey, string>> = {}
     for (const key of METRIC_ORDER) {
       const value = metrics[key]
@@ -64,6 +65,7 @@ export function MetricForm() {
     }
     setFields(next)
     setSource(from)
+    setExample(exampleName)
     setResult(analyzeSetup(parseValues(next)))
   }
 
@@ -76,6 +78,7 @@ export function MetricForm() {
   const clear = () => {
     setFields({})
     setSource('')
+    setExample('')
     setResult(null)
   }
 
@@ -96,6 +99,7 @@ export function MetricForm() {
         onChange={(value) => {
           setFields((prev) => ({ ...prev, [key]: value }))
           setSource('')
+          setExample('')
         }}
       />
     )
@@ -104,71 +108,72 @@ export function MetricForm() {
   const advancedFilled = ADVANCED_METRICS.filter((key) => fields[key]?.trim()).length
 
   return (
-    <section className="space-y-5">
-      <LocationLoader onLoad={(metrics) => loadMetrics(metrics, 'Showing forecast values for your chosen place and time.')} />
+    <>
+      <div className="space-y-4 bg-rail px-4 pb-4 lg:col-start-1 lg:row-start-2 lg:px-5">
+        <div>
+          <h1 className="text-lg font-extrabold">Severe Weather Setup Analyzer</h1>
+          <p className="text-sm text-mute">Provide atmospheric metrics to estimate tornado, hail, and wind potential from this setup.</p>
+        </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm text-slate-700 dark:text-slate-300">Or try an example:</span>
-        {EXAMPLE_SETUPS.map((example) => (
-          <button
-            key={example.name}
-            type="button"
-            className="rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm font-medium text-slate-900 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800"
-            onClick={() => loadMetrics(example.metrics, `Showing a made-up example: ${example.name.toLowerCase()}.`)}
-          >
-            {example.name}
-          </button>
-        ))}
+        <LocationLoader onLoad={(metrics) => loadMetrics(metrics, 'Showing forecast values for your chosen place and time.')} />
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="w-full text-base font-extrabold">Or try an example:</span>
+          {EXAMPLE_SETUPS.map((item) => (
+            <button
+              key={item.name}
+              type="button"
+              className="btn"
+              aria-pressed={example === item.name}
+              onClick={() => loadMetrics(item.metrics, `Showing a made-up example: ${item.name.toLowerCase()}.`, item.name)}
+            >
+              {item.name}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div ref={resultsRef} className="space-y-2">
-        <p role="status" className="text-sm font-medium text-slate-700 dark:text-slate-300">
-          {source}
-        </p>
-        <AnalysisResult result={result} />
+      <div ref={resultsRef} className="min-w-0 px-4 py-5 lg:col-start-2 lg:row-start-1 lg:row-span-4 lg:px-9">
+        <div className="max-w-4xl">
+          <p role="status" className="mb-2 text-sm empty:hidden">
+            {source}
+          </p>
+          <AnalysisResult result={result} />
+        </div>
       </div>
 
       <form
         onSubmit={handleSubmit}
         noValidate
-        className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5"
+        className="border-t border-line bg-rail px-4 py-4 lg:col-start-1 lg:row-start-3 lg:px-5"
         aria-label="Storm setup metric form"
       >
-        <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Setup values</h2>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Enter what you have, or adjust the loaded values, then analyze.</p>
+        <h2 className="text-base font-extrabold">Setup values</h2>
+        <p className="mt-1 mb-3 text-sm text-mute">Enter what you have, or adjust the loaded values, then analyze.</p>
 
-        <div className="mt-5 grid gap-4 md:grid-cols-2">{CORE_METRICS.map(renderInput)}</div>
+        <div>{CORE_METRICS.map(renderInput)}</div>
 
-        <details className="mt-2 rounded-md border border-slate-200 dark:border-slate-700 p-3">
-          <summary className="cursor-pointer text-sm font-semibold text-slate-900 dark:text-slate-100">
+        <details className="mt-2 border-y border-line py-2">
+          <summary className="cursor-pointer text-sm font-semibold">
             Advanced inputs ({advancedFilled} of {ADVANCED_METRICS.length} filled)
           </summary>
           {ADVANCED_GROUPS.map((group) => (
-            <fieldset key={group.title} className="mt-4">
-              <legend className="mb-2 text-sm font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                {group.title}
-              </legend>
-              <div className="grid gap-4 md:grid-cols-2">{group.metrics.map(renderInput)}</div>
+            <fieldset key={group.title} className="mt-3">
+              <legend className="mb-2 text-sm font-extrabold">{group.title}</legend>
+              <div>{group.metrics.map(renderInput)}</div>
             </fieldset>
           ))}
         </details>
 
         <div className="mt-4 flex gap-2">
-          <button
-            type="submit"
-            className="rounded-md bg-slate-900 dark:bg-slate-100 px-4 py-2 text-sm font-semibold text-white dark:text-slate-900 transition hover:bg-slate-700 dark:hover:bg-slate-300"
-          >
+          <button type="submit" className="btn btn-primary">
             Analyze Setup
           </button>
-          <button
-            type="button"
-            onClick={clear}
-            className="rounded-md border border-slate-300 dark:border-slate-600 px-4 py-2 text-sm font-semibold text-slate-900 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800"
-          >
+          <button type="button" onClick={clear} className="btn">
             Clear
           </button>
         </div>
       </form>
-    </section>
+    </>
   )
 }
